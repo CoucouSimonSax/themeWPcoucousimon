@@ -48,15 +48,32 @@ function coucousimon_pattern_category() {
 add_action( 'init', 'coucousimon_pattern_category' );
 
 /**
- * Charge le script du devis, uniquement sur la page qui en a besoin.
+ * Déclare le bloc « Espace devis ».
  *
- * On repère la page au gabarit qu'elle a choisi, pas à son adresse : Simon
- * doit pouvoir renommer la page sans que le devis cesse de fonctionner.
+ * Le devis était posé dans le gabarit de page. Il devient un bloc, que Simon
+ * pose lui-même dans le contenu : il peut ainsi mettre des vidéos et du texte
+ * au-dessus, et tout reste modifiable depuis l'éditeur de page habituel.
  */
-function coucousimon_enqueue_devis_script() {
-	if ( ! is_page() || 'devis' !== get_page_template_slug() ) {
+function coucousimon_register_blocks() {
+	register_block_type( get_theme_file_path( 'blocks/devis' ) );
+}
+add_action( 'init', 'coucousimon_register_blocks' );
+
+/**
+ * Charge ce dont le devis a besoin.
+ *
+ * Appelée depuis blocks/devis/render.php, donc au moment précis où le bloc
+ * s'affiche : une page sans devis ne charge rien de tout ceci.
+ */
+function coucousimon_devis_assets() {
+	static $fait = false;
+
+	if ( $fait ) {
 		return;
 	}
+
+	$fait   = true;
+	$version = wp_get_theme()->get( 'Version' );
 
 	/*
 	 * Le motif animé du fond : le maillage, puis le composant qui l'anime.
@@ -69,7 +86,7 @@ function coucousimon_enqueue_devis_script() {
 		'coucousimon-triangles-mesh',
 		get_theme_file_uri( 'assets/motifs/triangles-mesh.js' ),
 		array(),
-		wp_get_theme()->get( 'Version' ),
+		$version,
 		array( 'in_footer' => true )
 	);
 
@@ -77,7 +94,7 @@ function coucousimon_enqueue_devis_script() {
 		'coucousimon-triangles-live',
 		get_theme_file_uri( 'assets/motifs/triangles-live.js' ),
 		array( 'coucousimon-triangles-mesh' ),
-		wp_get_theme()->get( 'Version' ),
+		$version,
 		array( 'in_footer' => true )
 	);
 
@@ -85,7 +102,7 @@ function coucousimon_enqueue_devis_script() {
 		'coucousimon-devis',
 		get_theme_file_uri( 'assets/js/devis.js' ),
 		array(),
-		wp_get_theme()->get( 'Version' ),
+		$version,
 		array(
 			'in_footer' => true,
 			'strategy'  => 'defer',
@@ -101,15 +118,14 @@ function coucousimon_enqueue_devis_script() {
 		'coucousimon-devis',
 		'window.coucousimonDevis = ' . wp_json_encode(
 			array(
-				'racine'      => esc_url_raw( rest_url( 'coucousimon/v1/' ) ),
-				'leafletJs'   => esc_url_raw( get_theme_file_uri( 'assets/vendor/leaflet/leaflet.js' ) ),
-				'leafletCss'  => esc_url_raw( get_theme_file_uri( 'assets/vendor/leaflet/leaflet.css' ) ),
-				'origine'     => COUCOUSIMON_ORIGINE,
-				'origineNom'  => __( 'La Ciotat', 'coucousimon' ),
-				'tarifKm'     => COUCOUSIMON_TARIF_KM,
+				'racine'     => esc_url_raw( rest_url( 'coucousimon/v1/' ) ),
+				'leafletJs'  => esc_url_raw( get_theme_file_uri( 'assets/vendor/leaflet/leaflet.js' ) ),
+				'leafletCss' => esc_url_raw( get_theme_file_uri( 'assets/vendor/leaflet/leaflet.css' ) ),
+				'origine'    => COUCOUSIMON_ORIGINE,
+				'origineNom' => __( 'La Ciotat', 'coucousimon' ),
+				'tarifKm'    => COUCOUSIMON_TARIF_KM,
 			)
 		) . ';',
 		'before'
 	);
 }
-add_action( 'wp_enqueue_scripts', 'coucousimon_enqueue_devis_script' );

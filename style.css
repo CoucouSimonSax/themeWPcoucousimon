@@ -7,7 +7,7 @@ Description: Thème bloc de Coucou Simon — saxophone, La Ciotat.
 Requires at least: 7.0
 Tested up to: 7.0
 Requires PHP: 8.1
-Version: 0.7.2
+Version: 0.8.0
 License: GNU General Public License v2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Text Domain: coucousimon
@@ -49,6 +49,36 @@ Text Domain: coucousimon
 .devis-fond cs-triangles-live {
 	width: 100%;
 	height: 100%;
+}
+
+/* --- Le bloc vu depuis l'éditeur -------------------------------------------
+   Le simulateur ne s'affiche pas dans l'éditeur : il occupe la fenêtre entière
+   et recouvrirait la zone d'édition. Cet encart tient sa place.
+   -------------------------------------------------------------------------- */
+
+.devis-editeur {
+	padding: var(--wp--preset--spacing--lg);
+	background: var(--wp--custom--color--surface-sunken);
+	border: var(--wp--custom--border--bold) dashed var(--wp--custom--color--border);
+}
+
+.devis-editeur__titre {
+	display: block;
+	margin-bottom: var(--wp--preset--spacing--xs);
+	font-family: var(--wp--preset--font-family--gobold);
+	font-size: var(--wp--preset--font-size--lg);
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	color: var(--wp--preset--color--brass-deep);
+}
+
+.devis-editeur__texte {
+	font-size: var(--wp--preset--font-size--sm);
+	color: var(--wp--custom--color--text-muted);
+}
+
+.devis-editeur__texte + .devis-editeur__texte {
+	margin-top: var(--wp--preset--spacing--xs);
 }
 
 .devis__step {

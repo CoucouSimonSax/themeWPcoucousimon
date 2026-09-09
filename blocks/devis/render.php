@@ -1,13 +1,13 @@
 <?php
 /**
- * Title: Page de devis
- * Slug: coucousimon/devis
- * Categories: coucousimon
- * Inserter: no
- * Description: Le simulateur de devis — choix de la formule, lieu, estimation, coordonnées.
+ * Rendu du bloc « Espace devis ».
  *
- * Exception assumée à la règle « markup de blocs uniquement » : cette page est
- * une application, pas une mise en page. Elle vit donc en HTML dans ce fichier,
+ * Ce fichier est appelé par WordPress au moment d'afficher le bloc, d'après
+ * blocks/devis/block.json. Le devis vit donc dans le CONTENU de la page :
+ * Simon peut poser des blocs au-dessus et en dessous sans y toucher.
+ *
+ * Exception assumée à la règle « markup de blocs uniquement » : le devis est
+ * une application, pas une mise en page. Elle vit en HTML dans ce fichier,
  * versionné, plutôt qu'en base de données.
  *
  * Les formules et leurs tarifs viennent de inc/devis.php : c'est leur source
@@ -15,6 +15,9 @@
  *
  * @package coucousimon
  */
+
+// Les scripts ne sont chargés que si le bloc est réellement sur la page.
+coucousimon_devis_assets();
 
 $coucousimon_formules = coucousimon_devis_formules();
 
@@ -49,7 +52,7 @@ $coucousimon_opacites = array( '1', '.62', '.38' );
 	<section class="devis__step is-active" data-devis-step="1" aria-label="<?php esc_attr_e( 'Votre devis', 'coucousimon' ); ?>">
 
 		<header class="devis__intro">
-			<h1 class="devis__title"><?php esc_html_e( 'Demande de devis', 'coucousimon' ); ?></h1>
+			<h2 class="devis__title"><?php esc_html_e( 'Demande de devis', 'coucousimon' ); ?></h2>
 			<p class="devis__subtitle"><?php esc_html_e( 'Coucou Simon · saxophone · La Ciotat', 'coucousimon' ); ?></p>
 		</header>
 

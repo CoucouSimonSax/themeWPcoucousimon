@@ -4,7 +4,7 @@
 	"customTemplates": [
 		{
 			"name": "devis",
-			"title": "Page de devis",
+			"title": "Page libre (sans titre affiché)",
 			"postTypes": [
 				"page"
 			]
