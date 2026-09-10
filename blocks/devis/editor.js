@@ -31,6 +31,11 @@
 				el(
 					'p',
 					{ className: 'devis-editeur__texte' },
+					__( 'Pour y renvoyer depuis un lien ou un bouton, utilisez l’ancre #devis.', 'coucousimon' )
+				),
+				el(
+					'p',
+					{ className: 'devis-editeur__texte' },
 					__( 'Pour changer un tarif ou un texte de formule, il faut passer par le code du thème.', 'coucousimon' )
 				)
 			);

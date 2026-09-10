@@ -46,7 +46,8 @@ $coucousimon_opacites = array( '1', '.62', '.38' );
 	<cs-triangles-live variant="light" speed="0.6"></cs-triangles-live>
 </div>
 
-<div class="devis" data-devis>
+<?php /* Ancre permanente : un lien vers « #devis » mène ici, où que le bloc soit posé. */ ?>
+<div class="devis" id="devis" data-devis>
 
 	<!-- Écran 1 — formule, lieu, estimation -->
 	<section class="devis__step is-active" data-devis-step="1" aria-label="<?php esc_attr_e( 'Votre devis', 'coucousimon' ); ?>">
