@@ -42,8 +42,8 @@ function coucousimon_devis_frais( $km ) {
  * ici, et le total de l'e-mail est recalculé ici. Modifier un prix se fait
  * donc à un seul endroit.
  *
- * `materiel` (1 à 3) dessine le motif de triangles de la carte : il compte le
- * matériel embarqué.
+ * `eclat` nomme l'illustration de la carte, dans assets/illustrations. Les
+ * trois éclats vont du plus simple au plus facetté, comme le matériel embarqué.
  *
  * @return array<string, array<string, mixed>>
  */
@@ -54,24 +54,47 @@ function coucousimon_devis_formules() {
 			'nom'         => __( 'Sax acoustique', 'coucousimon' ),
 			'court'       => __( 'acoustique', 'coucousimon' ),
 			'base'        => 300,
-			'materiel'    => 1,
+			'eclat'       => 'eclat-acoustique.svg',
 			'description' => __( 'Saxophone acoustique, sans amplification ni DJ. Je joue sur des titres choisis, avec une enceinte portable. Idéal pour une cérémonie religieuse, une demande en mariage, ou un moment intimiste.', 'coucousimon' ),
 		),
 		'sax'        => array(
 			'nom'         => __( 'Sax + amplification', 'coucousimon' ),
 			'court'       => __( 'sax + ampli', 'coucousimon' ),
 			'base'        => 400,
-			'materiel'    => 2,
+			'eclat'       => 'eclat-sax.svg',
 			'description' => __( 'Vous avez déjà un·e DJ : je joue par-dessus ses mix. Idéal pour cocktail ou soirée. Jusqu’à 3 h d’amplitude, fin avant 23 h. Au-delà, on en discute ensemble.', 'coucousimon' ),
 		),
 		'djsax'      => array(
 			'nom'         => __( 'Sax + amplification + système son', 'coucousimon' ),
 			'court'       => __( 'sax + ampli + sono', 'coucousimon' ),
 			'base'        => 450,
-			'materiel'    => 3,
+			'eclat'       => 'eclat-djsax.svg',
 			'description' => __( 'Je viens avec tout le matériel nécessaire pour le son : sax, sono, ordi, contrôleur. Rien à prévoir de votre côté. Idéal pour cocktail ou soirée clé en main. Jusqu’à 3 h d’amplitude, fin avant 23 h.', 'coucousimon' ),
 		),
 	);
+}
+
+/**
+ * Le contenu d'un éclat, prêt à être posé dans la page.
+ *
+ * Les SVG sont intégrés au document plutôt que chargés en images : pas de
+ * requête supplémentaire, et le dessin suit la mise en page. Le nom est réduit
+ * à un nom de fichier, pour qu'aucun chemin ne puisse sortir du dossier.
+ *
+ * @param string $fichier Nom du fichier dans assets/illustrations.
+ * @return string Le SVG, ou une chaîne vide si le fichier manque.
+ */
+function coucousimon_devis_eclat( $fichier ) {
+	static $cache = array();
+
+	$fichier = basename( (string) $fichier );
+
+	if ( ! isset( $cache[ $fichier ] ) ) {
+		$chemin            = get_theme_file_path( 'assets/illustrations/' . $fichier );
+		$cache[ $fichier ] = is_readable( $chemin ) ? (string) file_get_contents( $chemin ) : '';
+	}
+
+	return $cache[ $fichier ];
 }
 
 /**

@@ -21,18 +21,6 @@ coucousimon_devis_assets();
 
 $coucousimon_formules = coucousimon_devis_formules();
 
-/*
- * Le motif de chaque carte compte le matériel embarqué : un triangle par
- * élément. Un dessin, pas une donnée — d'où l'aria-hidden.
- */
-$coucousimon_triangles = array(
-	'M12 8 L23 40 L1 40 Z',
-	'M30 18 L39 40 L21 40 Z',
-	'M43 28 L48 40 L38 40 Z',
-);
-
-$coucousimon_opacites = array( '1', '.62', '.38' );
-
 ?>
 <?php
 /*
@@ -69,11 +57,10 @@ $coucousimon_opacites = array( '1', '.62', '.38' );
 							data-base="<?php echo esc_attr( (string) $coucousimon_formule['base'] ); ?>">
 
 						<span class="devis-card__figure" aria-hidden="true">
-							<svg viewBox="0 0 48 48" focusable="false">
-								<?php for ( $coucousimon_i = 0; $coucousimon_i < (int) $coucousimon_formule['materiel']; $coucousimon_i++ ) : ?>
-									<path d="<?php echo esc_attr( $coucousimon_triangles[ $coucousimon_i ] ); ?>" fill="currentColor" opacity="<?php echo esc_attr( $coucousimon_opacites[ $coucousimon_i ] ); ?>"/>
-								<?php endfor; ?>
-							</svg>
+							<?php
+							// SVG du thème, volontairement non échappé : l'échapper le rendrait en texte.
+							echo coucousimon_devis_eclat( $coucousimon_formule['eclat'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+							?>
 						</span>
 
 						<?php /* Toujours dans le document pour les lecteurs d'écran ; révélé au survol. */ ?>

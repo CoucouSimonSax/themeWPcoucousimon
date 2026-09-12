@@ -7,7 +7,7 @@ Description: Thème bloc de Coucou Simon — saxophone, La Ciotat.
 Requires at least: 7.0
 Tested up to: 7.0
 Requires PHP: 8.1
-Version: 0.8.1
+Version: 0.9.0
 License: GNU General Public License v2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Text Domain: coucousimon
@@ -321,8 +321,9 @@ Text Domain: coucousimon
 	box-shadow: var(--wp--custom--ring);
 }
 
+/* La vignette retenue passe en encre : les éclats, clairs, y ressortent. */
 .devis-card:has(.devis-card__input:checked) {
-	background: var(--wp--preset--color--blue-500);
+	background: var(--wp--preset--color--ink);
 	border-color: var(--wp--preset--color--ink);
 }
 
@@ -338,18 +339,23 @@ Text Domain: coucousimon
 	clip-path: inset(50%);
 }
 
+/*
+ * Les trois éclats n'ont pas les mêmes proportions. Chacun est donc posé dans
+ * une boîte de taille fixe où il s'inscrit en entier, centré : aucun n'est
+ * rogné, et la ligne reste régulière.
+ */
 .devis-card__figure {
 	display: block;
 	width: 100%;
 	max-width: var(--wp--preset--spacing--huge);
-	color: var(--wp--preset--color--ink);
+	height: var(--wp--preset--spacing--xxl);
 	transition: transform var(--wp--custom--motion--base) var(--wp--custom--motion--ease);
 }
 
 .devis-card__figure svg {
 	display: block;
 	width: 100%;
-	height: auto;
+	height: 100%;
 }
 
 /* Le motif remonte pour laisser le nom s'installer sous lui. */
@@ -383,14 +389,12 @@ Text Domain: coucousimon
 }
 
 /*
- * Seule exception à la règle « tout le Gobold en or profond » : sur l'aplat
- * bleu coucou, l'or ne donne qu'un contraste de 1,8 pour 1 — le nom serait
- * illisible. Le noir y monte à 15 pour 1. Pour retrouver l'or ici, il
- * faudrait que la vignette retenue passe en encre plutôt qu'en bleu.
+ * Sur l'encre, l'or profond tient 4,9 pour 1 : le nom de la vignette retenue
+ * reste donc en or, comme tout le reste du Gobold. C'était impossible du temps
+ * où cette vignette était bleue.
  */
-.devis-card:has(.devis-card__input:checked) .devis-card__figure,
 .devis-card:has(.devis-card__input:checked) .devis-card__name {
-	color: var(--wp--custom--color--on-accent);
+	color: var(--wp--preset--color--brass-deep);
 }
 
 /* Le survol ne veut rien dire au doigt : sur écran tactile, seul le choix parle. */
@@ -627,6 +631,7 @@ Text Domain: coucousimon
 
 	.devis-card__figure {
 		max-width: var(--wp--preset--spacing--xxl);
+		height: var(--wp--preset--spacing--xl);
 	}
 
 	/*
