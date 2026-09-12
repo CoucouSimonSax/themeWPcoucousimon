@@ -7,7 +7,7 @@ Description: Thème bloc de Coucou Simon — saxophone, La Ciotat.
 Requires at least: 7.0
 Tested up to: 7.0
 Requires PHP: 8.1
-Version: 0.9.1
+Version: 0.9.2
 License: GNU General Public License v2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Text Domain: coucousimon
@@ -342,13 +342,20 @@ Text Domain: coucousimon
 /*
  * Les trois éclats partagent le cadre du plus grand. Chacun occupe donc dans la
  * vignette la place exacte qu'il tient à l'intérieur de l'éclat 3, lequel la
- * remplit entièrement. La hauteur découle des proportions du dessin : rien à
- * fixer ici, sans quoi l'emboîtement serait faussé.
+ * déborde. La hauteur découle des proportions du dessin : rien à fixer ici,
+ * sans quoi l'emboîtement serait faussé.
+ *
+ * L'éclat est sorti du flux et centré sur la vignette : il peut ainsi franchir
+ * le cadre sans rien déplacer. 108 % — le débordement reste plus petit que
+ * l'espace entre deux vignettes, donc elles ne se marchent jamais dessus.
  */
 .devis-card__figure {
+	position: absolute;
+	top: 50%;
+	left: 50%;
 	display: block;
-	width: 100%;
-	max-width: var(--wp--preset--spacing--huge);
+	width: 108%;
+	transform: translate(-50%, -50%);
 	transition: transform var(--wp--custom--motion--base) var(--wp--custom--motion--ease);
 }
 
@@ -362,7 +369,7 @@ Text Domain: coucousimon
 .devis-card:hover .devis-card__figure,
 .devis-card:has(.devis-card__input:focus-visible) .devis-card__figure,
 .devis-card:has(.devis-card__input:checked) .devis-card__figure {
-	transform: translateY(calc(-1 * var(--wp--preset--spacing--sm)));
+	transform: translate(-50%, calc(-50% - var(--wp--preset--spacing--sm)));
 }
 
 /* Le nom reste dans le document pour les lecteurs d'écran, même invisible. */
@@ -623,23 +630,21 @@ Text Domain: coucousimon
 	 * plus assez de hauteur au motif. On abandonne le rapport de forme : la
 	 * hauteur suit le contenu.
 	 */
+	/*
+	 * L'éclat étant hors du flux, la vignette n'a plus de contenu pour lui
+	 * donner sa hauteur : on la lui fixe. Carrée ici, la ligne étant étroite.
+	 */
 	.devis-card {
-		aspect-ratio: auto;
-		gap: var(--wp--preset--spacing--xs);
+		aspect-ratio: 1;
 		padding: var(--wp--preset--spacing--sm) var(--wp--preset--spacing--xs);
 	}
 
-	.devis-card__figure {
-		max-width: var(--wp--preset--spacing--xxl);
-	}
-
 	/*
-	 * Le nom descend sous le motif et reste affiché : au doigt il n'y a pas
-	 * de survol, donc le révéler n'aurait aucun sens. Sélecteur à deux classes
-	 * pour passer devant la règle de survol.
+	 * Le nom reste affiché : au doigt il n'y a pas de survol, donc le révéler
+	 * n'aurait aucun sens. Sélecteur à deux classes pour passer devant la
+	 * règle de survol.
 	 */
 	.devis-card .devis-card__name {
-		position: static;
 		font-size: var(--wp--preset--font-size--xxs);
 		opacity: 1;
 	}
