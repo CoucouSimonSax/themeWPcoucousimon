@@ -7,7 +7,7 @@ Description: Thème bloc de Coucou Simon — saxophone, La Ciotat.
 Requires at least: 7.0
 Tested up to: 7.0
 Requires PHP: 8.1
-Version: 0.9.0
+Version: 0.9.1
 License: GNU General Public License v2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Text Domain: coucousimon
@@ -340,22 +340,22 @@ Text Domain: coucousimon
 }
 
 /*
- * Les trois éclats n'ont pas les mêmes proportions. Chacun est donc posé dans
- * une boîte de taille fixe où il s'inscrit en entier, centré : aucun n'est
- * rogné, et la ligne reste régulière.
+ * Les trois éclats partagent le cadre du plus grand. Chacun occupe donc dans la
+ * vignette la place exacte qu'il tient à l'intérieur de l'éclat 3, lequel la
+ * remplit entièrement. La hauteur découle des proportions du dessin : rien à
+ * fixer ici, sans quoi l'emboîtement serait faussé.
  */
 .devis-card__figure {
 	display: block;
 	width: 100%;
 	max-width: var(--wp--preset--spacing--huge);
-	height: var(--wp--preset--spacing--xxl);
 	transition: transform var(--wp--custom--motion--base) var(--wp--custom--motion--ease);
 }
 
 .devis-card__figure svg {
 	display: block;
 	width: 100%;
-	height: 100%;
+	height: auto;
 }
 
 /* Le motif remonte pour laisser le nom s'installer sous lui. */
@@ -631,7 +631,6 @@ Text Domain: coucousimon
 
 	.devis-card__figure {
 		max-width: var(--wp--preset--spacing--xxl);
-		height: var(--wp--preset--spacing--xl);
 	}
 
 	/*
