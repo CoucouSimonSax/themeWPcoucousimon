@@ -15,7 +15,7 @@
 		"useRootPaddingAwareAlignments": true,
 		"layout": {
 			"contentSize": "860px",
-			"wideSize": "1120px"
+			"wideSize": "1280px"
 		},
 		"color": {
 			"defaultPalette": false,
@@ -53,16 +53,6 @@
 					"color": "#ffffff"
 				},
 				{
-					"slug": "gray",
-					"name": "Gris",
-					"color": "#6f7d7d"
-				},
-				{
-					"slug": "gray-700",
-					"name": "Texte",
-					"color": "#404949"
-				},
-				{
 					"slug": "ink",
 					"name": "Encre",
 					"color": "#0d1416"
@@ -76,6 +66,21 @@
 					"slug": "brass-deep",
 					"name": "Or profond",
 					"color": "#b97d14"
+				},
+				{
+					"slug": "brass",
+					"name": "Or",
+					"color": "#e9a823"
+				},
+				{
+					"slug": "pineapple",
+					"name": "Ananas",
+					"color": "#ecd24c"
+				},
+				{
+					"slug": "cherry",
+					"name": "Cerise",
+					"color": "#e0322b"
 				}
 			]
 		},
@@ -332,12 +337,13 @@
 		},
 		"custom": {
 			"color": {
-				"border": "color-mix(in srgb, var(--wp--preset--color--gray) 26%, var(--wp--preset--color--white))",
-				"borderHover": "color-mix(in srgb, var(--wp--preset--color--gray) 44%, var(--wp--preset--color--white))",
-				"surfaceSunken": "color-mix(in srgb, var(--wp--preset--color--gray) 7%, var(--wp--preset--color--white))",
-				"textMuted": "var(--wp--preset--color--gray)",
+				"border": "var(--wp--preset--color--blue-200)",
+				"borderHover": "var(--wp--preset--color--blue-700)",
+				"surfaceSunken": "color-mix(in srgb, var(--wp--preset--color--blue-200) 30%, var(--wp--preset--color--white))",
+				"textMuted": "var(--wp--preset--color--blue-900)",
 				"onAccent": "var(--wp--preset--color--black)",
-				"onInk": "var(--wp--preset--color--white)"
+				"onInk": "var(--wp--preset--color--white)",
+				"onDark": "var(--wp--preset--color--pineapple)"
 			},
 			"border": {
 				"thin": "1px",
@@ -356,7 +362,7 @@
 	"styles": {
 		"color": {
 			"background": "var:preset|color|white",
-			"text": "var:preset|color|gray-700"
+			"text": "var:preset|color|black"
 		},
 		"typography": {
 			"fontFamily": "var:preset|font-family|space-mono",
@@ -375,14 +381,14 @@
 		"elements": {
 			"link": {
 				"color": {
-					"text": "var:preset|color|blue-700"
+					"text": "var:preset|color|blue-900"
 				},
 				"typography": {
 					"textDecoration": "underline"
 				},
 				":hover": {
 					"color": {
-						"text": "var:preset|color|blue-900"
+						"text": "var:preset|color|black"
 					}
 				}
 			},
@@ -393,7 +399,7 @@
 				"typography": {
 					"fontFamily": "var:preset|font-family|gobold",
 					"fontWeight": "400",
-					"lineHeight": "1.08",
+					"lineHeight": "0.9",
 					"letterSpacing": "0.04em",
 					"textTransform": "uppercase"
 				}
