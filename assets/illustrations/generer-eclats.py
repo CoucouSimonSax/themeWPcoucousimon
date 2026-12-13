@@ -19,9 +19,9 @@ W, H = 461.85, 232.25
 CX, CY = W / 2, H / 2   # origine de l'explosion : le centre du cadre
 
 def interdit(p):  # le bas, au centre, reste libre pour le nom et le texte
-    return p[1] > H * 0.62 and abs(p[0] - CX) < W * 0.24
+    return p[1] > H * 0.62 and abs(p[0] - CX) < W * 0.15
 NOYAU = [3, 8, 15]      # triangles adjacents au centre, par éclat
-ISOLES = [4, 22, 64]     # triangles isolés, par éclat
+ISOLES = [4, 24, 62]     # triangles isolés, par éclat
 NAMES = ["acoustique", "sax", "djsax"]
 
 def palette():
@@ -43,10 +43,10 @@ def rayon(p):  # distance normalisée à l'origine : 1 = bord de l'ellipse du ca
 
 def points(rnd):
     pts, essais = [(CX, CY)], 0
-    while essais < 14000:
+    while essais < 30000:
         essais += 1
         p = (rnd.uniform(-30, W+30), rnd.uniform(-30, H+30))
-        mini = (30 - 19 * min(1.0, rayon(p))) * rnd.uniform(0.85, 1.25)   # gros près de la gemme, petits au loin   # gros au centre, petits au bord : profondeur
+        mini = 32 * (0.27 ** min(1.0, rayon(p))) * rnd.uniform(0.85, 1.2)   # gros près de la gemme, petits au loin   # gros au centre, petits au bord : profondeur
         if all(math.hypot(p[0]-q[0], p[1]-q[1]) >= mini for q in pts):
             pts.append(p)
     return pts
@@ -115,32 +115,44 @@ def generer(graine, sortie):
                 res = not res
         return res
 
-    # isolés : un nuage, très dense contre la gemme et de plus en plus clairsemé
-    # (ceintures successives). Distance au contour tirée en u^3 : beaucoup de
-    # petites distances, très peu de grandes.
+    # isolés : un nuage en ceintures. Chaque ceinture est plus éloignée, moins
+    # peuplée et faite de triangles plus petits que la précédente.
     interdits = set()
+    BANDES = [(0.0, 0.08), (0.08, 0.2), (0.2, 0.38), (0.38, 0.62), (0.62, 1.0)]
+    EFFECTIFS = [26, 16, 10, 6, 4]          # triangles par ceinture (éclat 3)
+    AIRES = [420.0, 230.0, 120.0, 60.0, 30.0]   # aire visée, en px², par ceinture
+    ordre = []                               # (rang relatif dans la ceinture, ceinture)
+    for k, n in enumerate(EFFECTIFS):
+        ordre += [((i + rnd.random()) / n, k) for i in range(n)]
+    ordre.sort()
+    # l'éclat 1 reçoit 4 éclats épars : ceintures 1, 2, 2, 3
+    for forcee in (1, 2, 2, 3):
+        i = next(j for j, (_, k) in enumerate(ordre) if k == forcee and j >= 0)
+        ordre.insert(0, ordre.pop(i))
+    ordre = ordre[:ISOLES[-1]]
     isoles = []
     ang = rnd.uniform(0, math.tau)
-    for i in range(ISOLES[-1]):
-        for _ in range(40):
-            ang += 2.4 + rnd.uniform(-0.5, 0.5)   # angle d'or : tout préfixe est réparti tout autour
+    for rang, k in ordre:
+        ang += 2.4 + rnd.uniform(-0.5, 0.5)
+        for _ in range(60):
             dx, dy = math.cos(ang), math.sin(ang)
             t = 0.0
-            while dedans((CX + dx * t, CY + dy * t)) and t < 400: t += 1.0   # sortie de la gemme
-            # distance disponible avant le bord du cadre
+            while dedans((CX + dx * t, CY + dy * t)) and t < 400: t += 1.0
             marge = 400.0
             for lim, d_, o_ in ((0, dx, CX), (W, dx, CX), (0, dy, CY), (H, dy, CY)):
                 if abs(d_) > 1e-6:
                     r_ = (lim - o_) / d_
                     if r_ > t: marge = min(marge, r_ - t)
-            f = (0.15 + 0.45 * rnd.random()) if i < ISOLES[0] else rnd.random() ** 3.6   # les 4 premiers : éparses ; les autres : densité qui chute
-            cible_t = t + marge * 0.95 * f
-            cible = (CX + dx * cible_t, CY + dy * cible_t)
+            f = rnd.uniform(*BANDES[k])
+            cible = (CX + dx * (t + marge * 0.95 * f), CY + dy * (t + marge * 0.95 * f))
             if not interdit(cible): break
+            ang = rnd.uniform(0, math.tau)
         libres = [u for u in bon if u not in isoles and not any(len(set(u) & set(v)) >= 2 for v in isoles)
-                  and not interdit(cen(u)) and not any(dedans(P[k]) for k in u)]
-        if not libres: print("plus de triangles libres à", len(isoles)); return False
-        libres.sort(key=lambda u: math.hypot(cen(u)[0]-cible[0], cen(u)[1]-cible[1]) + 40 * len(set(u) & interdits))
+                  and not interdit(cen(u)) and not any(dedans(P[q]) for q in u)]
+        if not libres:
+            print("plus de triangles libres à", len(isoles)); return False
+        libres.sort(key=lambda u: math.hypot(cen(u)[0]-cible[0], cen(u)[1]-cible[1])
+                    + 2.5 * abs(math.sqrt(aire(*xy(u))) - math.sqrt(AIRES[k])) + 15 * len(set(u) & interdits))
         choix = libres[0]
         isoles.append(choix); interdits |= set(choix)
 
