@@ -21,7 +21,7 @@ CX, CY = W / 2, H / 2   # origine de l'explosion : le centre du cadre
 def interdit(p):  # le bas, au centre, reste libre pour le nom et le texte
     return p[1] > H * 0.62 and abs(p[0] - CX) < W * 0.24
 NOYAU = [3, 8, 15]      # triangles adjacents au centre, par éclat
-ISOLES = [0, 8, 24]     # triangles isolés, par éclat
+ISOLES = [0, 12, 34]     # triangles isolés, par éclat
 NAMES = ["acoustique", "sax", "djsax"]
 
 def palette():
@@ -46,7 +46,7 @@ def points(rnd):
     while essais < 6000:
         essais += 1
         p = (rnd.uniform(-30, W+30), rnd.uniform(-30, H+30))
-        mini = (44 - 26 * min(1.0, rayon(p))) * rnd.uniform(0.75, 1.3)   # gros au centre, petits au bord : profondeur
+        mini = (30 - 14 * min(1.0, rayon(p))) * rnd.uniform(0.8, 1.3)   # gros au centre, petits au bord : profondeur
         if all(math.hypot(p[0]-q[0], p[1]-q[1]) >= mini for q in pts):
             pts.append(p)
     return pts
@@ -85,48 +85,38 @@ def generer(graine, sortie):
     dans = lambda t: all(-0 <= cen(t)[0] <= W and 0 <= cen(t)[1] <= H for _ in [0])
     bon = [t for t in bon if dans(t)]
 
-    # noyau : un diamant taillé, qui grossit par anneaux de facettes adjacentes
-    echelle = 36.0
-    base = [(0, -0.92), (1.22, -0.06), (0, 1.15), (-1.22, -0.06)]      # table du diamant
-    facettes = {0: []}
-    haut = [(CX + x * echelle, CY + y * echelle) for x, y in base]
-    centre = (CX, CY - 0.06 * echelle)
-    def pointe(a, b, dedans, hauteur, decalage):
-        """Sommet d'un triangle posé sur l'arête a-b, côté opposé à `dedans`."""
-        mx, my = a[0] + (b[0]-a[0]) * (0.5 + decalage), a[1] + (b[1]-a[1]) * (0.5 + decalage)
-        ex, ey = b[0]-a[0], b[1]-a[1]
-        L = math.hypot(ex, ey); nx, ny = ey / L, -ex / L
-        if (mx - dedans[0]) * nx + (my - dedans[1]) * ny < 0: nx, ny = -nx, -ny
-        return (mx + nx * hauteur * L, my + ny * hauteur * L)
+    # noyau : une gemme irrégulière (façon cristal) de 14 facettes voisines.
+    # L'éclat 1 en garde 4 au centre (un petit diamant), l'éclat 2 en ajoute 4,
+    # l'éclat 3 complète la gemme.
+    echelle = 54.0
+    def pt(x, y): return (CX + x * echelle, CY + y * echelle)
     ok = False
-    for essai in range(2000):
-        etape1 = [(haut[i], haut[(i + 1) % 4], centre) for i in range(4)]
-        etape2, etape3 = [], []
-        for i in range(4):  # facettes de la couronne, posées sur chaque côté de la table
-            a_, b_ = haut[i], haut[(i + 1) % 4]
-            m = pointe(a_, b_, centre, rnd.uniform(0.38, 0.55), rnd.uniform(-0.1, 0.1))
-            etape2.append((a_, b_, m))
-            # projections : une facette de plus sur chaque flanc de la couronne
-            for p_, q_ in ((a_, m), (m, b_)):
-                v = pointe(p_, q_, b_ if p_ == a_ else a_, rnd.uniform(0.36, 0.5), rnd.uniform(-0.12, 0.12))
-                etape3.append((p_, q_, v))
-        if all(angle_min(*t) >= 25 for t in etape1 + etape2 + etape3):
+    for essai in range(20000):
+        j = lambda: rnd.uniform(-0.1, 0.1)
+        I1, I3, I4, I2 = pt(0.05 + j(), -0.55 + j()), pt(0.5 + j(), 0.0 + j()), pt(-0.02 + j(), 0.72 + j()), pt(-0.48 + j(), 0.12 + j())
+        C = pt(0.0 + j(), 0.08 + j())
+        P0, P1, P2, P3, P4, P5 = (pt(-0.2 + j(), -1.5 + j()), pt(1.0 + j(), -0.6 + j()), pt(0.85 + j(), 0.65 + j()),
+                                  pt(0.1 + j(), 1.5 + j()), pt(-1.0 + j(), 0.4 + j()), pt(-0.85 + j(), -0.7 + j()))
+        etape1 = [(I1, I3, C), (I3, I4, C), (I4, I2, C), (I2, I1, C)]
+        etape2 = [(I1, I3, P1), (I3, I4, P2), (I4, I2, P4), (I2, I1, P5), (P5, I2, P4), (P1, I3, P2)]
+        etape3 = [(P5, I1, P0), (I1, P1, P0), (P4, I4, P3), (I4, P2, P3)]
+        facettes = etape1 + etape2 + etape3
+        if all(angle_min(*t) >= 25 for t in facettes):
             ok = True; break
-    if not ok: print("diamant impossible"); return False
+    if not ok: print("gemme impossible"); return False
     noyau = [etape1, etape2, etape3]
-    rayon_noyau = max(rayon(p) for t in etape3 for p in t)
+    rayon_noyau = max(rayon(p) for t in facettes for p in t)
 
-    # isolés : densité décroissante avec la distance, plus petits au loin
+    # isolés : très serrés près de la gemme, de plus en plus rares au loin
     interdits = set()
     isoles, angle = [], rnd.uniform(0, math.tau)
     n_is = ISOLES[-1]
-    pris_pts = []
     for i in range(n_is):
-        angle += 2.4 + rnd.uniform(-0.5, 0.5)
-        cible_r = rayon_noyau + 0.12 + (0.95 - rayon_noyau - 0.12) * rnd.random() ** 1.8
+        angle += 2.4 + rnd.uniform(-0.6, 0.6)
+        cible_r = rayon_noyau + 0.03 + (0.98 - rayon_noyau - 0.03) * rnd.random() ** 2.6
         cible = (CX + math.cos(angle) * cible_r * W/2, CY + math.sin(angle) * cible_r * H/2)
         libres = [t for t in bon if not (set(t) & interdits) and not interdit(cen(t))
-                  and all(rayon(P[k]) > rayon_noyau + 0.04 for k in t)]
+                  and all(rayon(P[k]) > rayon_noyau + 0.01 for k in t)]
         if not libres: return False
         def eclat_radial(t):
             a, b, c = xy(t)
@@ -134,7 +124,7 @@ def generer(graine, sortie):
             ex, ey = ar[1][0]-ar[0][0], ar[1][1]-ar[0][1]
             gx, gy = cen(t)[0]-CX, cen(t)[1]-CY
             return abs(ex*gx + ey*gy) / ((math.hypot(ex, ey) * math.hypot(gx, gy)) or 1)
-        libres.sort(key=lambda t: math.hypot(cen(t)[0]-cible[0], cen(t)[1]-cible[1]) + 40 * (1 - eclat_radial(t)))
+        libres.sort(key=lambda t: math.hypot(cen(t)[0]-cible[0], cen(t)[1]-cible[1]) + 25 * (1 - eclat_radial(t)))
         choix = libres[0]
         isoles.append(choix); interdits |= set(choix)
 
