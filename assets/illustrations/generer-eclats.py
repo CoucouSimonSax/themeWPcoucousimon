@@ -16,7 +16,8 @@ Usage : python3 generer-eclats.py <graine> <dossier-de-sortie>
 import json, math, pathlib, random, re, sys
 
 W, H = 461.85, 232.25
-CX, CY = W / 2, H / 2
+CX, CY = W / 2, H * 0.40   # origine de l'explosion : haut du cadre, le bas reste libre pour le texte
+BAS = H * 0.68              # aucun isolé plus bas
 NOYAU = [3, 8, 15]      # triangles adjacents au centre, par éclat
 ISOLES = [3, 8, 14]     # triangles isolés, par éclat
 NAMES = ["acoustique", "sax", "djsax"]
@@ -35,15 +36,15 @@ def angle_min(a, b, c):
 def aire(a, b, c):
     return abs((b[0]-a[0])*(c[1]-a[1]) - (c[0]-a[0])*(b[1]-a[1])) / 2
 
-def rayon(p):  # distance normalisée au centre : 1 = bord de l'ellipse du cadre
-    return math.hypot((p[0]-CX) / (W/2), (p[1]-CY) / (H/2))
+def rayon(p):  # distance normalisée à l'origine : 1 = bord de l'ellipse du cadre
+    return math.hypot((p[0]-CX) / (W/2), (p[1]-CY) / (H*0.6))
 
 def points(rnd):
     pts, essais = [(CX, CY)], 0
     while essais < 6000:
         essais += 1
         p = (rnd.uniform(-30, W+30), rnd.uniform(-30, H+30))
-        mini = 22 + 26 * min(1.2, rayon(p)) * rnd.uniform(0.55, 1.5)
+        mini = (46 - 28 * min(1.0, rayon(p))) * rnd.uniform(0.7, 1.3)   # gros au centre, petits au bord : profondeur
         if all(math.hypot(p[0]-q[0], p[1]-q[1]) >= mini for q in pts):
             pts.append(p)
     return pts
@@ -101,11 +102,17 @@ def generer(graine, sortie):
     for i in range(n_is):
         angle += 2.4 + rnd.uniform(-0.4, 0.4)       # angle d'or : répartition en étoile
         cible_r = 0.45 + 0.45 * (i / (n_is - 1))
-        cible = (CX + math.cos(angle) * cible_r * W/2, CY + math.sin(angle) * cible_r * H/2)
-        libres = [t for t in bon if not (set(t) & interdits)]
+        cible = (CX + math.cos(angle) * cible_r * W/2, min(BAS, CY + math.sin(angle) * cible_r * H*0.6))
+        libres = [t for t in bon if not (set(t) & interdits) and cen(t)[1] <= BAS]
         if not libres: print("isolés épuisés", i); return False
         # plus loin, plus petit
-        libres.sort(key=lambda t: math.hypot(cen(t)[0]-cible[0], cen(t)[1]-cible[1]) + rnd.uniform(-1, 1) * 0.12 * aire(*xy(t)))
+        def eclat_radial(t):  # un éclat d'explosion est une pointe qui file vers l'extérieur
+            a, b, c = xy(t)
+            ar = max(((a, b), (b, c), (c, a)), key=lambda e: math.hypot(e[0][0]-e[1][0], e[0][1]-e[1][1]))
+            ex, ey = ar[1][0]-ar[0][0], ar[1][1]-ar[0][1]
+            gx, gy = cen(t)[0]-CX, cen(t)[1]-CY
+            return abs(ex*gx + ey*gy) / ((math.hypot(ex, ey) * math.hypot(gx, gy)) or 1)
+        libres.sort(key=lambda t: math.hypot(cen(t)[0]-cible[0], cen(t)[1]-cible[1]) + 40 * (1 - eclat_radial(t)))
         choix = libres[0]
         isoles.append(choix); interdits |= set(choix)
 
