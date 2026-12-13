@@ -1,16 +1,24 @@
-"""Génère les trois éclats des formules.
+"""Génère les trois éclats des formules : une explosion en trois étapes.
 
-Méthode du fond (charte) : triangles adjacents sans trou, aucun angle sous
-25°, mêmes teintes que le fond bleu (palette de triangles-mesh.js). Un éclat
-est un paquet de facettes voisines qui grandit depuis le centre ; chaque
-éclat contient le précédent à l'identique (1, 7 puis 17 facettes).
+Méthode (celle de Simon, charte déc. 2026) :
+1. un fond low-poly de plusieurs centaines de triangles, de tailles et de
+   formes variées (petits au centre, grands au bord) ;
+2. quelques triangles adjacents au centre forment l'éclat central ;
+3. de petits triangles isolés, de plus en plus loin, font l'explosion ;
+4. de l'éclat 1 à l'éclat 3, le noyau grossit par triangles adjacents et des
+   triangles isolés s'ajoutent. Chaque éclat contient le précédent.
+
+Règles de la charte : aucun angle sous 25°, teintes du fond bleu (palette de
+triangles-mesh.js), aucun trou dans le noyau.
 
 Usage : python3 generer-eclats.py <graine> <dossier-de-sortie>
 """
-import math, random, re, json, sys, pathlib
+import json, math, pathlib, random, re, sys
 
 W, H = 461.85, 232.25
-COUNTS = [1, 7, 17]
+CX, CY = W / 2, H / 2
+NOYAU = [3, 8, 15]      # triangles adjacents au centre, par éclat
+ISOLES = [3, 8, 14]     # triangles isolés, par éclat
 NAMES = ["acoustique", "sax", "djsax"]
 
 def palette():
@@ -24,70 +32,98 @@ def angle_min(a, b, c):
         return math.degrees(math.acos(max(-1, min(1, d))))
     return min(ang(a, b, c), ang(b, a, c), ang(c, a, b))
 
-def maillage(rnd, pas=70.0, jitter=0.16):
-    """Réseau de triangles quasi équilatéraux, sommets légèrement déplacés."""
-    pts = {}
-    rows, cols = 6, 9
-    for j in range(-rows, rows + 1):
-        for i in range(-cols, cols + 1):
-            x = i * pas + (pas / 2 if j % 2 else 0)
-            y = j * pas * math.sqrt(3) / 2
-            if (i, j) != (0, 0):
-                x += rnd.uniform(-1, 1) * pas * jitter
-                y += rnd.uniform(-1, 1) * pas * jitter
-            pts[(i, j)] = (x + W / 2, y + H / 2)
-    tris = []
-    for j in range(-rows, rows):
-        for i in range(-cols, cols):
-            if j % 2 == 0:
-                a, b, c, d = (i, j), (i+1, j), (i, j+1), (i-1, j+1)
-                e = (i+1, j)
-                tris += [((i, j), (i+1, j), (i, j+1)), ((i, j), (i, j+1), (i-1, j+1))]
-            else:
-                tris += [((i, j), (i+1, j), (i+1, j+1)), ((i, j), (i+1, j+1), (i, j+1))]
-    return pts, [t for t in tris if all(k in pts for k in t)]
+def aire(a, b, c):
+    return abs((b[0]-a[0])*(c[1]-a[1]) - (c[0]-a[0])*(b[1]-a[1])) / 2
 
-def paquet(pts, tris, rnd, n):
-    cx, cy = W / 2, H / 2
-    def centre(t):
-        return (sum(pts[k][0] for k in t) / 3, sum(pts[k][1] for k in t) / 3)
-    depart = min(range(len(tris)), key=lambda i: math.hypot(centre(tris[i])[0]-cx, centre(tris[i])[1]-cy))
-    pris = [depart]
-    while len(pris) < n:
-        sommets = {k for i in pris for k in tris[i]}
-        front = [i for i in range(len(tris)) if i not in pris and len(sommets & set(tris[i])) >= 2]
-        # le plus proche du centre l'emporte, avec assez de hasard pour une silhouette irrégulière
-        front.sort(key=lambda i: math.hypot((centre(tris[i])[0]-cx), (centre(tris[i])[1]-cy)*1.7) * rnd.uniform(0.7, 1.3))
-        pris.append(front[0])
-    return pris
+def rayon(p):  # distance normalisée au centre : 1 = bord de l'ellipse du cadre
+    return math.hypot((p[0]-CX) / (W/2), (p[1]-CY) / (H/2))
+
+def points(rnd):
+    pts, essais = [(CX, CY)], 0
+    while essais < 6000:
+        essais += 1
+        p = (rnd.uniform(-30, W+30), rnd.uniform(-30, H+30))
+        mini = 22 + 26 * min(1.2, rayon(p)) * rnd.uniform(0.55, 1.5)
+        if all(math.hypot(p[0]-q[0], p[1]-q[1]) >= mini for q in pts):
+            pts.append(p)
+    return pts
+
+def circ(a, b, c):
+    d = 2*(a[0]*(b[1]-c[1]) + b[0]*(c[1]-a[1]) + c[0]*(a[1]-b[1]))
+    if abs(d) < 1e-9: return None
+    ux = ((a[0]**2+a[1]**2)*(b[1]-c[1]) + (b[0]**2+b[1]**2)*(c[1]-a[1]) + (c[0]**2+c[1]**2)*(a[1]-b[1])) / d
+    uy = ((a[0]**2+a[1]**2)*(c[0]-b[0]) + (b[0]**2+b[1]**2)*(a[0]-c[0]) + (c[0]**2+c[1]**2)*(b[0]-a[0])) / d
+    return ux, uy, (a[0]-ux)**2 + (a[1]-uy)**2
+
+def delaunay(P):
+    n, M = len(P), 1e5
+    pts = P + [(-M, -M), (M, -M), (0, M)]
+    T = [(n, n+1, n+2)]
+    for i in range(n):
+        p = pts[i]; bad = []
+        for t in T:
+            c = circ(*[pts[k] for k in t])
+            if c and (p[0]-c[0])**2 + (p[1]-c[1])**2 < c[2]: bad.append(t)
+        aretes = {}
+        for t in bad:
+            for e in ((t[0], t[1]), (t[1], t[2]), (t[2], t[0])):
+                k = tuple(sorted(e)); aretes[k] = aretes.get(k, 0) + 1
+        T = [t for t in T if t not in bad] + [(e[0], e[1], i) for e, c in aretes.items() if c == 1]
+    return [t for t in T if max(t) < n]
 
 def generer(graine, sortie):
     rnd = random.Random(graine)
     pal = palette()
-    pts, tris = maillage(rnd)
-    pris = paquet(pts, tris, rnd, COUNTS[-1])
-    for i in pris:
-        if angle_min(*[pts[k] for k in tris[i]]) < 25:
-            return False
-    teintes = []
-    for i in pris:  # teinte au hasard, différente de celles déjà voisines
-        voisines = {teintes[p] for p in range(len(teintes)) if len(set(tris[pris[p]]) & set(tris[i])) >= 2}
-        choix = [t for t in range(len(pal)) if t not in voisines]
-        teintes.append(rnd.choice(choix))
-    xs = [pts[k][0] for i in pris for k in tris[i]]; ys = [pts[k][1] for i in pris for k in tris[i]]
-    k = min(W * 0.9 / (max(xs) - min(xs)), H * 0.95 / (max(ys) - min(ys)), 1.6)
-    ox = W / 2 - (min(xs) + max(xs)) / 2 * k; oy = H / 2 - (min(ys) + max(ys)) / 2 * k
-    for nom, n in zip(NAMES, COUNTS):
+    P = points(rnd)
+    T = delaunay(P)
+    xy = lambda t: [P[k] for k in t]
+    bon = [t for t in T if angle_min(*xy(t)) >= 25]
+    cen = lambda t: (sum(P[k][0] for k in t)/3, sum(P[k][1] for k in t)/3)
+    dans = lambda t: all(-0 <= cen(t)[0] <= W and 0 <= cen(t)[1] <= H for _ in [0])
+    bon = [t for t in bon if dans(t)]
+
+    # noyau : adjacents, en partant du triangle valide le plus proche du centre
+    depart = min(bon, key=lambda t: rayon(cen(t)))
+    noyau = [depart]
+    while len(noyau) < NOYAU[-1]:
+        som = {k for t in noyau for k in t}
+        front = [t for t in bon if t not in noyau and len(som & set(t)) >= 2]
+        if not front: print("noyau bloqué", len(noyau)); return False
+        front.sort(key=lambda t: rayon(cen(t)) * rnd.uniform(0.75, 1.25))
+        noyau.append(front[0])
+
+    # isolés : sans sommet commun avec le noyau ni entre eux, de plus en plus loin
+    interdits = {k for t in noyau for k in t}
+    for t in noyau:  # aucun voisin direct du noyau non plus
+        pass
+    isoles, angle = [], rnd.uniform(0, math.tau)
+    n_is = ISOLES[-1]
+    for i in range(n_is):
+        angle += 2.4 + rnd.uniform(-0.4, 0.4)       # angle d'or : répartition en étoile
+        cible_r = 0.45 + 0.45 * (i / (n_is - 1))
+        cible = (CX + math.cos(angle) * cible_r * W/2, CY + math.sin(angle) * cible_r * H/2)
+        libres = [t for t in bon if not (set(t) & interdits)]
+        if not libres: print("isolés épuisés", i); return False
+        # plus loin, plus petit
+        libres.sort(key=lambda t: math.hypot(cen(t)[0]-cible[0], cen(t)[1]-cible[1]) + rnd.uniform(-1, 1) * 0.12 * aire(*xy(t)))
+        choix = libres[0]
+        isoles.append(choix); interdits |= set(choix)
+
+    teintes = {}
+    for t in noyau + isoles:
+        voisines = {teintes[u] for u in teintes if len(set(u) & set(t)) >= 2}
+        teintes[t] = rnd.choice([i for i in range(len(pal)) if i not in voisines])
+
+    for nom, nn, ni in zip(NAMES, NOYAU, ISOLES):
         out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" focusable="false" aria-hidden="true">']
-        for idx in range(n):
-            s = " ".join(f"{pts[v][0]*k+ox:.2f} {pts[v][1]*k+oy:.2f}" for v in tris[pris[idx]])
-            c = pal[teintes[idx]]
+        for t in noyau[:nn] + isoles[:ni]:
+            s = " ".join(f"{x:.2f} {y:.2f}" for x, y in xy(t)); c = pal[teintes[t]]
             out.append(f'<polygon points="{s}" fill="{c}" stroke="{c}" stroke-width="0.6" stroke-linejoin="round"/>')
         out.append("</svg>")
         (pathlib.Path(sortie) / f"eclat-{nom}.svg").write_text("".join(out))
+    print(len(T), "triangles de fond")
     return True
 
 if __name__ == "__main__":
     if not generer(int(sys.argv[1]), sys.argv[2]):
-        sys.exit("graine refusée : un angle est sous 25°")
-    print("ok")
+        sys.exit("graine refusée")
