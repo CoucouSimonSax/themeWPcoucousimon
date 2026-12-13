@@ -67,7 +67,7 @@ Text Domain: coucousimon
 	content: "";
 	position: absolute;
 	inset: 0;
-	background: color-mix(in srgb, var(--wp--preset--color--white) 30%, transparent);
+	background: color-mix(in srgb, var(--wp--preset--color--white) 33%, transparent);
 }
 
 .devis-fond cs-triangles-live {
