@@ -5,9 +5,9 @@ une explosion en trois étapes.
 
 | Fichier | Formule | Noyau (adjacents) | Isolés |
 |---|---|---|---|
-| `eclat-acoustique.svg` | Sax acoustique | 3 | 3 |
-| `eclat-sax.svg` | Sax + amplification | 8 | 8 |
-| `eclat-djsax.svg` | Sax + amplification + système son | 15 | 14 |
+| `eclat-acoustique.svg` | Sax acoustique | 3 | 0 |
+| `eclat-sax.svg` | Sax + amplification | 8 | 10 |
+| `eclat-djsax.svg` | Sax + amplification + système son | 15 | 20 |
 
 ## Méthode (celle de Simon, charte décembre 2026)
 

@@ -16,10 +16,12 @@ Usage : python3 generer-eclats.py <graine> <dossier-de-sortie>
 import json, math, pathlib, random, re, sys
 
 W, H = 461.85, 232.25
-CX, CY = W / 2, H * 0.40   # origine de l'explosion : haut du cadre, le bas reste libre pour le texte
-BAS = H * 0.68              # aucun isolé plus bas
+CX, CY = W / 2, H / 2   # origine de l'explosion : le centre du cadre
+
+def interdit(p):  # le bas, au centre, reste libre pour le nom et le texte
+    return p[1] > H * 0.62 and abs(p[0] - CX) < W * 0.24
 NOYAU = [3, 8, 15]      # triangles adjacents au centre, par éclat
-ISOLES = [3, 8, 14]     # triangles isolés, par éclat
+ISOLES = [0, 10, 20]     # triangles isolés, par éclat
 NAMES = ["acoustique", "sax", "djsax"]
 
 def palette():
@@ -37,14 +39,14 @@ def aire(a, b, c):
     return abs((b[0]-a[0])*(c[1]-a[1]) - (c[0]-a[0])*(b[1]-a[1])) / 2
 
 def rayon(p):  # distance normalisée à l'origine : 1 = bord de l'ellipse du cadre
-    return math.hypot((p[0]-CX) / (W/2), (p[1]-CY) / (H*0.6))
+    return math.hypot((p[0]-CX) / (W/2), (p[1]-CY) / (H/2))
 
 def points(rnd):
     pts, essais = [(CX, CY)], 0
     while essais < 6000:
         essais += 1
         p = (rnd.uniform(-30, W+30), rnd.uniform(-30, H+30))
-        mini = (46 - 28 * min(1.0, rayon(p))) * rnd.uniform(0.7, 1.3)   # gros au centre, petits au bord : profondeur
+        mini = (44 - 32 * min(1.0, rayon(p))) * rnd.uniform(0.75, 1.3)   # gros au centre, petits au bord : profondeur
         if all(math.hypot(p[0]-q[0], p[1]-q[1]) >= mini for q in pts):
             pts.append(p)
     return pts
@@ -84,7 +86,14 @@ def generer(graine, sortie):
     bon = [t for t in bon if dans(t)]
 
     # noyau : adjacents, en partant du triangle valide le plus proche du centre
-    depart = min(bon, key=lambda t: rayon(cen(t)))
+    def contient(t, p):
+        a, b, c = xy(t)
+        d = lambda u, v, w: (u[0]-w[0])*(v[1]-w[1]) - (v[0]-w[0])*(u[1]-w[1])
+        d1, d2, d3 = d(p, a, b), d(p, b, c), d(p, c, a)
+        return not ((d1 < 0 or d2 < 0 or d3 < 0) and (d1 > 0 or d2 > 0 or d3 > 0))
+    cand = [t for t in bon if contient(t, (CX, CY))]
+    if not cand: return False
+    depart = cand[0]
     noyau = [depart]
     while len(noyau) < NOYAU[-1]:
         som = {k for t in noyau for k in t}
@@ -101,9 +110,9 @@ def generer(graine, sortie):
     n_is = ISOLES[-1]
     for i in range(n_is):
         angle += 2.4 + rnd.uniform(-0.4, 0.4)       # angle d'or : répartition en étoile
-        cible_r = 0.45 + 0.45 * (i / (n_is - 1))
-        cible = (CX + math.cos(angle) * cible_r * W/2, min(BAS, CY + math.sin(angle) * cible_r * H*0.6))
-        libres = [t for t in bon if not (set(t) & interdits) and cen(t)[1] <= BAS]
+        cible_r = 0.40 + 0.52 * (i / (n_is - 1))
+        cible = (CX + math.cos(angle) * cible_r * W/2, CY + math.sin(angle) * cible_r * H/2)
+        libres = [t for t in bon if not (set(t) & interdits) and not interdit(cen(t))]
         if not libres: print("isolés épuisés", i); return False
         # plus loin, plus petit
         def eclat_radial(t):  # un éclat d'explosion est une pointe qui file vers l'extérieur
