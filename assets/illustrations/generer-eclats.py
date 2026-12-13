@@ -21,7 +21,7 @@ CX, CY = W / 2, H / 2   # origine de l'explosion : le centre du cadre
 def interdit(p):  # le bas, au centre, reste libre pour le nom et le texte
     return p[1] > H * 0.62 and abs(p[0] - CX) < W * 0.24
 NOYAU = [3, 8, 15]      # triangles adjacents au centre, par éclat
-ISOLES = [0, 12, 34]     # triangles isolés, par éclat
+ISOLES = [0, 20, 56]     # triangles isolés, par éclat
 NAMES = ["acoustique", "sax", "djsax"]
 
 def palette():
@@ -46,7 +46,7 @@ def points(rnd):
     while essais < 6000:
         essais += 1
         p = (rnd.uniform(-30, W+30), rnd.uniform(-30, H+30))
-        mini = (30 - 14 * min(1.0, rayon(p))) * rnd.uniform(0.8, 1.3)   # gros au centre, petits au bord : profondeur
+        mini = (13 + 11 * min(1.0, rayon(p))) * rnd.uniform(0.85, 1.3)   # gros au centre, petits au bord : profondeur
         if all(math.hypot(p[0]-q[0], p[1]-q[1]) >= mini for q in pts):
             pts.append(p)
     return pts
@@ -105,26 +105,41 @@ def generer(graine, sortie):
             ok = True; break
     if not ok: print("gemme impossible"); return False
     noyau = [etape1, etape2, etape3]
-    rayon_noyau = max(rayon(p) for t in facettes for p in t)
+    coque = [P0, P1, P2, P3, P4, P5]   # contour de la gemme
 
-    # isolés : très serrés près de la gemme, de plus en plus rares au loin
+    def dedans(p):
+        n = len(coque); res = False
+        for i in range(n):
+            (x1, y1), (x2, y2) = coque[i], coque[(i + 1) % n]
+            if (y1 > p[1]) != (y2 > p[1]) and p[0] < (x2 - x1) * (p[1] - y1) / (y2 - y1) + x1:
+                res = not res
+        return res
+
+    # isolés : un nuage, très dense contre la gemme et de plus en plus clairsemé
+    # (ceintures successives). Distance au contour tirée en u^3 : beaucoup de
+    # petites distances, très peu de grandes.
     interdits = set()
-    isoles, angle = [], rnd.uniform(0, math.tau)
-    n_is = ISOLES[-1]
-    for i in range(n_is):
-        angle += 2.4 + rnd.uniform(-0.6, 0.6)
-        cible_r = rayon_noyau + 0.03 + (0.98 - rayon_noyau - 0.03) * rnd.random() ** 2.6
-        cible = (CX + math.cos(angle) * cible_r * W/2, CY + math.sin(angle) * cible_r * H/2)
-        libres = [t for t in bon if not (set(t) & interdits) and not interdit(cen(t))
-                  and all(rayon(P[k]) > rayon_noyau + 0.01 for k in t)]
-        if not libres: return False
-        def eclat_radial(t):
-            a, b, c = xy(t)
-            ar = max(((a, b), (b, c), (c, a)), key=lambda e: math.hypot(e[0][0]-e[1][0], e[0][1]-e[1][1]))
-            ex, ey = ar[1][0]-ar[0][0], ar[1][1]-ar[0][1]
-            gx, gy = cen(t)[0]-CX, cen(t)[1]-CY
-            return abs(ex*gx + ey*gy) / ((math.hypot(ex, ey) * math.hypot(gx, gy)) or 1)
-        libres.sort(key=lambda t: math.hypot(cen(t)[0]-cible[0], cen(t)[1]-cible[1]) + 25 * (1 - eclat_radial(t)))
+    isoles = []
+    ang = rnd.uniform(0, math.tau)
+    for i in range(ISOLES[-1]):
+        for _ in range(40):
+            ang += 2.4 + rnd.uniform(-0.5, 0.5)   # angle d'or : tout préfixe est réparti tout autour
+            dx, dy = math.cos(ang), math.sin(ang)
+            t = 0.0
+            while dedans((CX + dx * t, CY + dy * t)) and t < 400: t += 1.0   # sortie de la gemme
+            # distance disponible avant le bord du cadre
+            marge = 400.0
+            for lim, d_, o_ in ((0, dx, CX), (W, dx, CX), (0, dy, CY), (H, dy, CY)):
+                if abs(d_) > 1e-6:
+                    r_ = (lim - o_) / d_
+                    if r_ > t: marge = min(marge, r_ - t)
+            cible_t = t + marge * 0.95 * rnd.random() ** 2.4
+            cible = (CX + dx * cible_t, CY + dy * cible_t)
+            if not interdit(cible): break
+        libres = [u for u in bon if u not in isoles and not any(len(set(u) & set(v)) >= 2 for v in isoles)
+                  and not interdit(cen(u)) and not any(dedans(P[k]) for k in u)]
+        if not libres: print("plus de triangles libres à", len(isoles)); return False
+        libres.sort(key=lambda u: math.hypot(cen(u)[0]-cible[0], cen(u)[1]-cible[1]) + 40 * len(set(u) & interdits))
         choix = libres[0]
         isoles.append(choix); interdits |= set(choix)
 
