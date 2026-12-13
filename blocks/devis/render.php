@@ -31,7 +31,7 @@ $coucousimon_formules = coucousimon_devis_formules();
  */
 ?>
 <div class="devis-fond" aria-hidden="true">
-	<cs-triangles-live variant="light" speed="0.6"></cs-triangles-live>
+	<cs-triangles-live variant="blue" speed="0.6"></cs-triangles-live>
 </div>
 
 <?php /* Ancre permanente : un lien vers « #devis » mène ici, où que le bloc soit posé. */ ?>
