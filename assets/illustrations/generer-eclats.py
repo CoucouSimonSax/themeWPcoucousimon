@@ -21,7 +21,7 @@ CX, CY = W / 2, H / 2   # origine de l'explosion : le centre du cadre
 def interdit(p):  # le bas, au centre, reste libre pour le nom et le texte
     return p[1] > H * 0.62 and abs(p[0] - CX) < W * 0.24
 NOYAU = [3, 8, 15]      # triangles adjacents au centre, par éclat
-ISOLES = [0, 10, 20]     # triangles isolés, par éclat
+ISOLES = [0, 8, 24]     # triangles isolés, par éclat
 NAMES = ["acoustique", "sax", "djsax"]
 
 def palette():
@@ -46,7 +46,7 @@ def points(rnd):
     while essais < 6000:
         essais += 1
         p = (rnd.uniform(-30, W+30), rnd.uniform(-30, H+30))
-        mini = (44 - 32 * min(1.0, rayon(p))) * rnd.uniform(0.75, 1.3)   # gros au centre, petits au bord : profondeur
+        mini = (44 - 26 * min(1.0, rayon(p))) * rnd.uniform(0.75, 1.3)   # gros au centre, petits au bord : profondeur
         if all(math.hypot(p[0]-q[0], p[1]-q[1]) >= mini for q in pts):
             pts.append(p)
     return pts
@@ -85,37 +85,50 @@ def generer(graine, sortie):
     dans = lambda t: all(-0 <= cen(t)[0] <= W and 0 <= cen(t)[1] <= H for _ in [0])
     bon = [t for t in bon if dans(t)]
 
-    # noyau : adjacents, en partant du triangle valide le plus proche du centre
-    def contient(t, p):
-        a, b, c = xy(t)
-        d = lambda u, v, w: (u[0]-w[0])*(v[1]-w[1]) - (v[0]-w[0])*(u[1]-w[1])
-        d1, d2, d3 = d(p, a, b), d(p, b, c), d(p, c, a)
-        return not ((d1 < 0 or d2 < 0 or d3 < 0) and (d1 > 0 or d2 > 0 or d3 > 0))
-    cand = [t for t in bon if contient(t, (CX, CY))]
-    if not cand: return False
-    depart = cand[0]
-    noyau = [depart]
-    while len(noyau) < NOYAU[-1]:
-        som = {k for t in noyau for k in t}
-        front = [t for t in bon if t not in noyau and len(som & set(t)) >= 2]
-        if not front: print("noyau bloqué", len(noyau)); return False
-        front.sort(key=lambda t: rayon(cen(t)) * rnd.uniform(0.75, 1.25))
-        noyau.append(front[0])
+    # noyau : un diamant taillé, qui grossit par anneaux de facettes adjacentes
+    echelle = 36.0
+    base = [(0, -0.92), (1.22, -0.06), (0, 1.15), (-1.22, -0.06)]      # table du diamant
+    facettes = {0: []}
+    haut = [(CX + x * echelle, CY + y * echelle) for x, y in base]
+    centre = (CX, CY - 0.06 * echelle)
+    def pointe(a, b, dedans, hauteur, decalage):
+        """Sommet d'un triangle posé sur l'arête a-b, côté opposé à `dedans`."""
+        mx, my = a[0] + (b[0]-a[0]) * (0.5 + decalage), a[1] + (b[1]-a[1]) * (0.5 + decalage)
+        ex, ey = b[0]-a[0], b[1]-a[1]
+        L = math.hypot(ex, ey); nx, ny = ey / L, -ex / L
+        if (mx - dedans[0]) * nx + (my - dedans[1]) * ny < 0: nx, ny = -nx, -ny
+        return (mx + nx * hauteur * L, my + ny * hauteur * L)
+    ok = False
+    for essai in range(2000):
+        etape1 = [(haut[i], haut[(i + 1) % 4], centre) for i in range(4)]
+        etape2, etape3 = [], []
+        for i in range(4):  # facettes de la couronne, posées sur chaque côté de la table
+            a_, b_ = haut[i], haut[(i + 1) % 4]
+            m = pointe(a_, b_, centre, rnd.uniform(0.38, 0.55), rnd.uniform(-0.1, 0.1))
+            etape2.append((a_, b_, m))
+            # projections : une facette de plus sur chaque flanc de la couronne
+            for p_, q_ in ((a_, m), (m, b_)):
+                v = pointe(p_, q_, b_ if p_ == a_ else a_, rnd.uniform(0.36, 0.5), rnd.uniform(-0.12, 0.12))
+                etape3.append((p_, q_, v))
+        if all(angle_min(*t) >= 25 for t in etape1 + etape2 + etape3):
+            ok = True; break
+    if not ok: print("diamant impossible"); return False
+    noyau = [etape1, etape2, etape3]
+    rayon_noyau = max(rayon(p) for t in etape3 for p in t)
 
-    # isolés : sans sommet commun avec le noyau ni entre eux, de plus en plus loin
-    interdits = {k for t in noyau for k in t}
-    for t in noyau:  # aucun voisin direct du noyau non plus
-        pass
+    # isolés : densité décroissante avec la distance, plus petits au loin
+    interdits = set()
     isoles, angle = [], rnd.uniform(0, math.tau)
     n_is = ISOLES[-1]
+    pris_pts = []
     for i in range(n_is):
-        angle += 2.4 + rnd.uniform(-0.4, 0.4)       # angle d'or : répartition en étoile
-        cible_r = 0.40 + 0.52 * (i / (n_is - 1))
+        angle += 2.4 + rnd.uniform(-0.5, 0.5)
+        cible_r = rayon_noyau + 0.12 + (0.95 - rayon_noyau - 0.12) * rnd.random() ** 1.8
         cible = (CX + math.cos(angle) * cible_r * W/2, CY + math.sin(angle) * cible_r * H/2)
-        libres = [t for t in bon if not (set(t) & interdits) and not interdit(cen(t))]
-        if not libres: print("isolés épuisés", i); return False
-        # plus loin, plus petit
-        def eclat_radial(t):  # un éclat d'explosion est une pointe qui file vers l'extérieur
+        libres = [t for t in bon if not (set(t) & interdits) and not interdit(cen(t))
+                  and all(rayon(P[k]) > rayon_noyau + 0.04 for k in t)]
+        if not libres: return False
+        def eclat_radial(t):
             a, b, c = xy(t)
             ar = max(((a, b), (b, c), (c, a)), key=lambda e: math.hypot(e[0][0]-e[1][0], e[0][1]-e[1][1]))
             ex, ey = ar[1][0]-ar[0][0], ar[1][1]-ar[0][1]
@@ -125,16 +138,26 @@ def generer(graine, sortie):
         choix = libres[0]
         isoles.append(choix); interdits |= set(choix)
 
-    teintes = {}
-    for t in noyau + isoles:
-        voisines = {teintes[u] for u in teintes if len(set(u) & set(t)) >= 2}
-        teintes[t] = rnd.choice([i for i in range(len(pal)) if i not in voisines])
-
-    for nom, nn, ni in zip(NAMES, NOYAU, ISOLES):
+    nuances = len(pal)
+    def voisines(t, deja):
+        return {c for u, c in deja.items() if len(set(u) & set(t)) >= 2}
+    couleurs, indices = {}, {}
+    for etape in noyau:
+        for t in etape:
+            # le diamant joue la lumière : clair en haut, profond en bas ; jamais deux voisines de même teinte
+            y = (sum(p[1] for p in t) / 3 - CY) / (H / 2)
+            vise = max(0, min(nuances - 1, (y + 0.6) / 1.2 * (nuances - 1) + rnd.uniform(-1.5, 1.5)))
+            interdites = voisines(t, indices)
+            i = min((j for j in range(nuances) if j not in interdites), key=lambda j: abs(j - vise))
+            indices[t] = i; couleurs[t] = pal[i]
+    for t in isoles:
+        couleurs[tuple(xy(t))] = pal[rnd.randrange(nuances)]
+    for k, (nom, ni) in enumerate(zip(NAMES, ISOLES)):
         out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" focusable="false" aria-hidden="true">']
-        for t in noyau[:nn] + isoles[:ni]:
-            s = " ".join(f"{x:.2f} {y:.2f}" for x, y in xy(t)); c = pal[teintes[t]]
-            out.append(f'<polygon points="{s}" fill="{c}" stroke="{c}" stroke-width="0.6" stroke-linejoin="round"/>')
+        formes = [t for etape in noyau[:k + 1] for t in etape] + [tuple(xy(t)) for t in isoles[:ni]]
+        for t in formes:
+            s_ = " ".join(f"{x:.2f} {y:.2f}" for x, y in t); c = couleurs[t]
+            out.append(f'<polygon points="{s_}" fill="{c}" stroke="{c}" stroke-width="0.6" stroke-linejoin="round"/>')
         out.append("</svg>")
         (pathlib.Path(sortie) / f"eclat-{nom}.svg").write_text("".join(out))
     print(len(T), "triangles de fond")
