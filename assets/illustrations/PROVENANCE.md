@@ -5,24 +5,23 @@ une explosion en trois étapes.
 
 ## Méthode (celle de Simon, charte décembre 2026)
 
-1. Un fond low-poly de plusieurs centaines de triangles variés, petits en
-   périphérie.
-2. Éclat 1 : un diamant taillé (4 facettes) au centre du cadre, seul.
-3. Éclat 2 : la couronne se forme (4 facettes posées sur les côtés du diamant)
-   et des projections de petits triangles apparaissent.
-4. Éclat 3 : la couronne s'étoffe (8 facettes de plus) et les projections se
-   multiplient. Chaque éclat contient le précédent à l'identique.
-5. Les isolés sont tirés du fond : densité décroissante avec la distance au
-   centre, aucun au centre bas du cadre (place du nom).
+1. Un fond low-poly de plusieurs centaines de triangles variés.
+2. Au centre, une gemme irrégulière (façon cristal) de 14 facettes voisines.
+3. Éclat 1 : son cœur, un petit diamant de 4 facettes, seul.
+4. Éclat 2 : 6 facettes de plus (10) et 12 triangles isolés.
+5. Éclat 3 : la gemme complète (14 facettes) et 34 isolés.
+   Chaque éclat contient le précédent à l'identique.
+6. Les isolés sont tirés du fond : très serrés près de la gemme, de plus en
+   plus rares au loin, aucun au centre bas du cadre (place du nom).
 
 Règles de la charte : aucun angle sous 25°, teintes du fond bleu (palette de
-`assets/motifs/triangles-mesh.js`), clair en haut du diamant, profond en bas.
+`assets/motifs/triangles-mesh.js`), clair en haut, profond en bas.
 
-| Fichier | Formule | Facettes du diamant | Isolés |
+| Fichier | Formule | Facettes de la gemme | Isolés |
 |---|---|---|---|
 | `eclat-acoustique.svg` | Sax acoustique | 4 | 0 |
-| `eclat-sax.svg` | Sax + amplification | 8 | 8 |
-| `eclat-djsax.svg` | Sax + amplification + système son | 16 | 24 |
+| `eclat-sax.svg` | Sax + amplification | 10 | 12 |
+| `eclat-djsax.svg` | Sax + amplification + système son | 14 | 34 |
 
 Le script `generer-eclats.py` les produit : `python3 generer-eclats.py 1 .`
 (1 = graine, `.` = dossier de sortie). Il refuse une graine qui ne tient pas
