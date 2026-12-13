@@ -21,7 +21,7 @@ CX, CY = W / 2, H / 2   # origine de l'explosion : le centre du cadre
 def interdit(p):  # le bas, au centre, reste libre pour le nom et le texte
     return p[1] > H * 0.62 and abs(p[0] - CX) < W * 0.24
 NOYAU = [3, 8, 15]      # triangles adjacents au centre, par éclat
-ISOLES = [0, 20, 56]     # triangles isolés, par éclat
+ISOLES = [4, 22, 64]     # triangles isolés, par éclat
 NAMES = ["acoustique", "sax", "djsax"]
 
 def palette():
@@ -43,10 +43,10 @@ def rayon(p):  # distance normalisée à l'origine : 1 = bord de l'ellipse du ca
 
 def points(rnd):
     pts, essais = [(CX, CY)], 0
-    while essais < 6000:
+    while essais < 14000:
         essais += 1
         p = (rnd.uniform(-30, W+30), rnd.uniform(-30, H+30))
-        mini = (13 + 11 * min(1.0, rayon(p))) * rnd.uniform(0.85, 1.3)   # gros au centre, petits au bord : profondeur
+        mini = (30 - 19 * min(1.0, rayon(p))) * rnd.uniform(0.85, 1.25)   # gros près de la gemme, petits au loin   # gros au centre, petits au bord : profondeur
         if all(math.hypot(p[0]-q[0], p[1]-q[1]) >= mini for q in pts):
             pts.append(p)
     return pts
@@ -133,7 +133,8 @@ def generer(graine, sortie):
                 if abs(d_) > 1e-6:
                     r_ = (lim - o_) / d_
                     if r_ > t: marge = min(marge, r_ - t)
-            cible_t = t + marge * 0.95 * rnd.random() ** 2.4
+            f = (0.15 + 0.45 * rnd.random()) if i < ISOLES[0] else rnd.random() ** 3.6   # les 4 premiers : éparses ; les autres : densité qui chute
+            cible_t = t + marge * 0.95 * f
             cible = (CX + dx * cible_t, CY + dy * cible_t)
             if not interdit(cible): break
         libres = [u for u in bon if u not in isoles and not any(len(set(u) & set(v)) >= 2 for v in isoles)
