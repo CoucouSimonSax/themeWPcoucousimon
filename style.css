@@ -7,7 +7,7 @@ Description: Thème bloc de Coucou Simon — saxophone, La Ciotat.
 Requires at least: 7.0
 Tested up to: 7.0
 Requires PHP: 8.1
-Version: 0.12.0
+Version: 0.12.1
 License: GNU General Public License v2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Text Domain: coucousimon
@@ -67,7 +67,7 @@ Text Domain: coucousimon
 	content: "";
 	position: absolute;
 	inset: 0;
-	background: color-mix(in srgb, var(--wp--preset--color--white) 22%, transparent);
+	background: color-mix(in srgb, var(--wp--preset--color--white) 30%, transparent);
 }
 
 .devis-fond cs-triangles-live {
